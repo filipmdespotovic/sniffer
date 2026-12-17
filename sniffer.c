@@ -3,8 +3,50 @@
 #include <arpa/inet.h>
 #include <linux/if_ether.h>
 #include <unistd.h>
+#include <stdint.h>
+#include <string.h>
 
 #define BUF_SIZE 65536
+
+void print_mac( const unsigned char *frame, int start )
+{
+	printf("%02x", frame[ start ]);
+	for( int i = start + 1; i < start + 6; i++ )
+		printf( ":%02x", frame[ i ] );
+}
+
+void print_ethernet( const unsigned char *frame, ssize_t len )
+{
+	if( len < 14 )
+	{
+		printf("truncated frame, length %zd\n", len);
+		return;
+	}
+	print_mac( frame, 6 );
+	printf(" > " );
+	print_mac( frame, 0 );
+
+	uint16_t ethertype_raw;
+	memcpy( &ethertype_raw, &frame[ 12 ], sizeof( ethertype_raw ) );
+	uint16_t ethertype = ntohs( ethertype_raw );
+	
+	const char *name;
+	switch ( ethertype )
+	{
+		case 0x0800:
+			name = "IPv4";
+			break;
+		case 0x0806:
+			name = "ARP";
+			break;
+		case 0x86dd:
+			name = "IPv6";
+			break;
+		default:
+			name = "unknown";
+	}
+	printf(", %-4s (0x%04x), length %zd\n", name, ethertype, len );
+}
 
 int main()
 {
@@ -24,21 +66,7 @@ int main()
 			perror( "recvfrom" );
 			break;
 		}
-		printf( "%zd\n", frame_len );
-		if( frame_len == 98 )
-		{
-			printf("%x", frame[ 0 ]);
-			for( int i = 1; i < 6; i++ )
-				printf( ":%x", frame[ i ] );
-			printf("\n");
-
-			printf("%x", frame[ 6 ]);
-			for( int i = 7; i < 12; i++ )
-				printf( ":%x", frame[ i ] );
-			printf("\n");
-			printf("%02x%02x\n", frame[ 12 ], frame[ 13 ]);
-		}
-
+		print_ethernet( frame, frame_len );
 	}
 	
 	close( sockfd );
