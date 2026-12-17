@@ -25,6 +25,20 @@ int main()
 			break;
 		}
 		printf( "%zd\n", frame_len );
+		if( frame_len == 98 )
+		{
+			printf("%x", frame[ 0 ]);
+			for( int i = 1; i < 6; i++ )
+				printf( ":%x", frame[ i ] );
+			printf("\n");
+
+			printf("%x", frame[ 6 ]);
+			for( int i = 7; i < 12; i++ )
+				printf( ":%x", frame[ i ] );
+			printf("\n");
+			printf("%02x%02x\n", frame[ 12 ], frame[ 13 ]);
+		}
+
 	}
 	
 	close( sockfd );
