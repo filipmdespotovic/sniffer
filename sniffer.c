@@ -5,6 +5,8 @@
 #include <unistd.h>
 #include <stdint.h>
 #include <string.h>
+#include <linux/if_packet.h>
+#include <net/if.h>
 
 #define BUF_SIZE 65536
 
@@ -48,6 +50,28 @@ void print_ethernet( const unsigned char *frame, ssize_t len )
 	printf(", %-4s (0x%04x), length %zd\n", name, ethertype, len );
 }
 
+int bind_to_interface( int sockfd, const char *name )
+{
+	unsigned int ifindex = if_nametoindex( name );
+	if( ifindex == 0 )
+	{
+		perror("if_nametoindex");
+		return -1;
+	}
+	struct sockaddr_ll addr;
+	memset( &addr, 0, sizeof( addr ) );
+	addr.sll_family = AF_PACKET;
+	addr.sll_protocol = htons( ETH_P_ALL );
+	addr.sll_ifindex = ifindex;
+	if( bind( sockfd, ( struct sockaddr *)&addr, sizeof( addr ) ) == -1 )
+	{
+		perror("bind");
+		return -1;
+	}
+	return 0;
+}
+
+
 int main()
 {
 	int sockfd = socket( AF_PACKET, SOCK_RAW, htons( ETH_P_ALL ) );
@@ -57,6 +81,11 @@ int main()
 		return 1;
 	}
 
+	if( bind_to_interface( sockfd, "enp2s0" ) == -1 )
+	{
+		close( sockfd );
+		return 1;
+	}
 	unsigned char frame[ BUF_SIZE ];
 	while( 1 )
 	{
